@@ -1,10 +1,12 @@
 [project]
 name = "drf-standardized-responses"
-version = "0.1.4"
+dynamic = ["version"]
 description = "A Django REST Framework utility for standardized API responses, pagination, and exception handling."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "BSD-3-Clause" }
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+keywords = ["api", "django", "django-rest-framework", "drf", "envelope", "errors", "json", "pagination"]
 
 authors = [
   { name="Yousef M. Y. Al Sabbah", email="itzyousefalsabbah@gmail.com" }
@@ -19,7 +21,6 @@ classifiers = [
     "Framework :: Django :: 6.0",
     "Framework :: Django :: 6.1",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: BSD License",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
@@ -31,6 +32,7 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
     "Topic :: Internet :: WWW/HTTP",
     "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
 ]
 
 dependencies = [
@@ -50,15 +52,26 @@ test = [
   "pytest-cov>=5.0",
   "pytest-django>=4.8",
 ]
+# The stubs need Python 3.11 or later; the code they check supports 3.10.
+lint = [
+  "django-stubs>=6.0; python_version >= '3.11'",
+  "djangorestframework-stubs>=3.17; python_version >= '3.11'",
+  "mypy>=1.18; python_version >= '3.11'",
+  "ruff>=0.14",
+]
 dev = [
   { include-group = "test" },
+  { include-group = "lint" },
   "tox>=4.21; python_version >= '3.11'",
   "tox-uv>=1.13; python_version >= '3.11'",
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/drf_standardized_responses/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/drf_standardized_responses"]
@@ -66,10 +79,53 @@ packages = ["src/drf_standardized_responses"]
 [tool.hatch.build.targets.sdist]
 include = [
     "src/drf_standardized_responses",
+    "tests",
+    "tox.ini",
     "LICENSE",
     "README.md",
     "CHANGELOG.md",
 ]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+  "A",    # builtins
+  "ARG",  # unused arguments
+  "B",    # bugbear
+  "C4",   # comprehensions
+  "D",    # docstrings
+  "DJ",   # Django
+  "E", "F", "W",
+  "I",    # import order
+  "PT",   # pytest
+  "RUF",
+  "S",    # security
+  "SIM",
+  "UP",   # modern syntax
+]
+ignore = [
+  "D203", "D212",  # conflict with D211 and D213
+  "D107",  # __init__ is documented by the class
+  "RUF012",  # DRF configures classes through plain mutable attributes
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ARG", "D", "S"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src"]
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+
+[tool.django-stubs]
+django_settings_module = "tests.settings"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
