@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from drf_standardized_responses.codes import STATUS_CODES
 from drf_standardized_responses.conf import (
     DEFAULT_KEYS,
     DEFAULT_MESSAGES,
@@ -24,3 +25,9 @@ def test_every_key_and_message_is_listed():
         assert f'"{key}": ' in text
     for name, message in DEFAULT_MESSAGES.items():
         assert f"| `{name}` | `{message}` |" in text
+
+
+def test_every_status_code_is_listed():
+    text = (DOCS / "errors.md").read_text()
+    for status, code in STATUS_CODES.items():
+        assert f"| {status} | `{code}` |" in text

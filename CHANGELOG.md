@@ -38,6 +38,11 @@ All notable changes to this project will be documented in this file.
 - Views can leave the standard format or override settings for themselves with a
   `standard_responses` attribute, a decorator for function-based views, or a
   `SELECTOR` function for whole apps and API versions.
+- Stable error codes, with the `ERROR_CODES` setting or the `code` argument of
+  `StandardResponse.error`.
+- Errors as RFC 9457 problem details, with the `ERROR_FORMAT` setting.
+- `drf_standardized_responses.views`: error views in the standard format for
+  requests that never reach a DRF view, such as an unknown URL.
 - Translatable default messages, with Arabic included.
 - A system check that finds mistakes in the settings, if the package is in
   `INSTALLED_APPS`.

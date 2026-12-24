@@ -41,6 +41,8 @@ DEFAULT_KEYS: Mapping[str, str | None] = MappingProxyType(
         "data": "data",
         "meta": "meta",
         "errors": "errors",
+        "code": "code",
+        "error_codes": "error_codes",
     }
 )
 
@@ -57,6 +59,7 @@ DEFAULT_MESSAGES: Mapping[str, str | Promise] = MappingProxyType(
     }
 )
 
+ErrorFormat: TypeAlias = Literal["envelope", "problem"]
 UnhandledExceptions: TypeAlias = Literal["respond", "raise", "raise_in_debug"]
 
 
@@ -78,6 +81,9 @@ class ResponseSettings(TypedDict, total=False):
     STRICT_ENVELOPE_DETECTION: bool
     EXPOSE_HTTP404_MESSAGE: bool
     UNHANDLED_EXCEPTIONS: UnhandledExceptions
+    ERROR_CODES: bool
+    ERROR_FORMAT: ErrorFormat
+    PROBLEM_TYPE_URI: str
 
 
 #: What a view's ``standard_responses`` attribute, or a selector, may say.
@@ -116,6 +122,11 @@ class ResponseConfig:
             (``UNHANDLED_EXCEPTIONS``): ``"respond"`` with a generic 500,
             ``"raise"`` it so that Django handles it, or ``"raise_in_debug"`` to
             see Django's debug page while ``DEBUG`` is on.
+        error_codes: Whether errors carry codes for programs (``ERROR_CODES``).
+        error_format: ``"envelope"``, or ``"problem"`` for RFC 9457 problem
+            details (``ERROR_FORMAT``).
+        problem_type_uri: The ``type`` of a problem (``PROBLEM_TYPE_URI``).
+            ``{code}`` in it stands for the error's code.
     """
 
     enabled: bool = True
@@ -133,6 +144,14 @@ class ResponseConfig:
     strict_envelope_detection: bool = False
     expose_http404_message: bool = True
     unhandled_exceptions: UnhandledExceptions = "respond"
+    error_codes: bool = False
+    error_format: ErrorFormat = "envelope"
+    problem_type_uri: str = "about:blank"
+
+    @property
+    def wants_codes(self) -> bool:
+        """Whether an error body needs a code even if nobody named one."""
+        return self.error_codes or self.error_format == "problem"
 
     def message(self, name: str) -> str | Promise:
         """
@@ -211,15 +230,21 @@ def _parse_messages(
     return {**base.messages, **value}
 
 
-def _parse_unhandled(
-    kind: str, value: Any, _base: ResponseConfig
-) -> UnhandledExceptions:
-    choices = ("respond", "raise", "raise_in_debug")
-    if value not in choices:
-        raise ImproperlyConfigured(
-            f"{kind} must be one of {', '.join(choices)}, not {value!r}."
-        )
-    return cast("UnhandledExceptions", value)
+def _one_of(*choices: str) -> Callable[[str, Any, ResponseConfig], str]:
+    def parse(kind: str, value: Any, _base: ResponseConfig) -> str:
+        if value not in choices:
+            raise ImproperlyConfigured(
+                f"{kind} must be one of {', '.join(choices)}, not {value!r}."
+            )
+        return cast("str", value)
+
+    return parse
+
+
+def _parse_str(kind: str, value: Any, _base: ResponseConfig) -> str:
+    if not isinstance(value, str) or not value:
+        raise ImproperlyConfigured(f"{kind} must be text, not {value!r}.")
+    return value
 
 
 _PARSERS: Mapping[str, Callable[[str, Any, ResponseConfig], Any]] = {
@@ -232,7 +257,10 @@ _PARSERS: Mapping[str, Callable[[str, Any, ResponseConfig], Any]] = {
     "DATA_IN_ERRORS": _parse_bool,
     "STRICT_ENVELOPE_DETECTION": _parse_bool,
     "EXPOSE_HTTP404_MESSAGE": _parse_bool,
-    "UNHANDLED_EXCEPTIONS": _parse_unhandled,
+    "UNHANDLED_EXCEPTIONS": _one_of("respond", "raise", "raise_in_debug"),
+    "ERROR_CODES": _parse_bool,
+    "ERROR_FORMAT": _one_of("envelope", "problem"),
+    "PROBLEM_TYPE_URI": _parse_str,
 }
 
 

@@ -350,6 +350,8 @@ def test_selector_can_return_overrides_or_nothing():
         ({"SELECTOR": "no.such.thing"}, "No module named"),
         ({"SELECTOR": 3}, "must be a callable"),
         ({"UNHANDLED_EXCEPTIONS": "ignore"}, "must be one of respond, raise"),
+        ({"PROBLEM_TYPE_URI": ""}, "must be text"),
+        ({"ERROR_FORMAT": "xml"}, "must be one of envelope, problem"),
     ],
 )
 def test_mistakes_are_explained(value, message):
