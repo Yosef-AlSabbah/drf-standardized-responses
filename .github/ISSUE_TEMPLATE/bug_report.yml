@@ -1,0 +1,43 @@
+name: Bug report
+description: A response, header or error is not what it should be.
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Include the response you got, with its status and any headers that matter.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: The smallest view, and your REST_FRAMEWORK and package settings. Remove any secrets.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: "The output of: pip list | grep -i django"
+      render: text
+      placeholder: |
+        Python 3.13
+        Django 5.2
+        djangorestframework 3.18
+        drf-standardized-responses 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Did it work in an earlier version?
+      options: ["I don't know", "Yes (say which below or above)", "No"]

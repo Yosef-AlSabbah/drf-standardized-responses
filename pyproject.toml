@@ -62,6 +62,7 @@ lint = [
 dev = [
   { include-group = "test" },
   { include-group = "lint" },
+  "pre-commit>=4.0",
   "tox>=4.21; python_version >= '3.11'",
   "tox-uv>=1.13; python_version >= '3.11'",
 ]

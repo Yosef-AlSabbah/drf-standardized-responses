@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Yosef-AlSabbah/drf-standardized-responses/security/policy
+    about: Please do not open a public issue for a vulnerability.
+  - name: Django REST Framework documentation
+    url: https://www.django-rest-framework.org/
+    about: For questions about DRF itself.
