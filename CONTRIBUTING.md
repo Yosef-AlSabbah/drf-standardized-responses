@@ -36,7 +36,8 @@ uv sync
 uv run pre-commit install
 ```
 
-The second command is optional. It checks the files you change at each commit.
+The second command is optional and needs Python 3.11 or later. It checks the files you change at each
+commit.
 
 Create your branch from `master`.
 
