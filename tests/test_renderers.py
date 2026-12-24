@@ -6,6 +6,7 @@ formatting API responses and preventing double-wrapping of responses.
 """
 import json
 
+import pytest
 from rest_framework import status
 from rest_framework.response import Response
 
@@ -141,3 +142,21 @@ class TestStandardResponseRenderer:
         assert result["success"] is True
         assert "message" in result
         assert result["data"] == data
+
+    def test_render_does_not_change_the_data_of_the_view(self):
+        """Test that rendering an error leaves the caller's dict alone."""
+        data = {"message": "Custom", "field": ["bad"]}
+        response = Response(data, status=status.HTTP_400_BAD_REQUEST)
+
+        first = self.renderer.render(data, None, {"response": response})
+        second = self.renderer.render(data, None, {"response": response})
+
+        assert data == {"message": "Custom", "field": ["bad"]}
+        assert first == second
+
+    @pytest.mark.parametrize("status_code", [100, 204, 205, 304])
+    @pytest.mark.parametrize("data", [None, {"a": 1}, {"success": True, "message": "m"}])
+    def test_bodyless_statuses(self, status_code, data):
+        """Test that no body is sent where HTTP forbids one."""
+        response = Response(data, status=status_code)
+        assert self.renderer.render(data, None, {"response": response}) == b""

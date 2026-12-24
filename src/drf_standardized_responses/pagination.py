@@ -58,3 +58,18 @@ class StandardPagination(PageNumberPagination):
                 }
             }
         )
+
+    def get_results(self, data):
+        """
+        Return the list of results from a paginated response body.
+
+        DRF calls this to decide whether the browsable API shows the filter
+        controls, and expects the results under ``results`` unless overridden.
+
+        Args:
+            data: The body built by `get_paginated_response`.
+
+        Returns:
+            list: The results on this page.
+        """
+        return data['data']
