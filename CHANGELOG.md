@@ -31,6 +31,16 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Tested support for Django 5.2, 6.0 and 6.1, DRF 3.15 to 3.18, and Python 3.13
   to 3.15.
+- The `DRF_STANDARDIZED_RESPONSES` setting: field names, default messages, empty
+  data, strict recognition of finished bodies, hiding `Http404` text, and what to
+  do with unexpected exceptions. See `docs/settings.md`. Nothing changes unless
+  you set something.
+- Views can leave the standard format or override settings for themselves with a
+  `standard_responses` attribute, a decorator for function-based views, or a
+  `SELECTOR` function for whole apps and API versions.
+- Translatable default messages, with Arabic included.
+- A system check that finds mistakes in the settings, if the package is in
+  `INSTALLED_APPS`.
 - Type hints for users of the package (`py.typed`), checked in strict mode.
 
 ### Changed

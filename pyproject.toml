@@ -81,6 +81,7 @@ packages = ["src/drf_standardized_responses"]
 include = [
     "src/drf_standardized_responses",
     "tests",
+    "docs",
     "scripts",
     "tox.ini",
     "LICENSE",

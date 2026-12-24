@@ -5,7 +5,8 @@ from typing import Any
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
-from drf_standardized_responses.responses import StandardResponse
+from drf_standardized_responses.conf import ResponseConfig, config_for
+from drf_standardized_responses.responses import success_body
 
 
 class StandardPagination(PageNumberPagination):
@@ -43,24 +44,25 @@ class StandardPagination(PageNumberPagination):
             data: The serialized items of the page.
 
         Returns:
-            A success response with the position under ``meta.pagination``.
+            A success response with the position under ``meta.pagination``. For a
+            view that opted out, DRF's own page-number response.
         """
+        config = self._config()
+        if not config.enabled:
+            return super().get_paginated_response(data)
+
         # DRF calls paginate_queryset first, which sets both.
         assert self.page is not None
         assert self.request is not None
-        return StandardResponse.success(
-            data=data,
-            meta={
-                "pagination": {
-                    "next": self.get_next_link(),
-                    "previous": self.get_previous_link(),
-                    "count": self.page.paginator.count,
-                    "current_page": self.page.number,
-                    "total_pages": self.page.paginator.num_pages,
-                    "page_size": self.get_page_size(self.request),
-                }
-            },
-        )
+        pagination = {
+            "next": self.get_next_link(),
+            "previous": self.get_previous_link(),
+            "count": self.page.paginator.count,
+            "current_page": self.page.number,
+            "total_pages": self.page.paginator.num_pages,
+            "page_size": self.get_page_size(self.request),
+        }
+        return Response(success_body(config, data, meta={"pagination": pagination}))
 
     def get_results(self, data: Any) -> Any:
         """
@@ -78,4 +80,14 @@ class StandardPagination(PageNumberPagination):
         Raises:
             KeyError: If ``data`` is not a paginated body. DRF expects this.
         """
-        return data["data"]
+        config = self._config()
+        if not config.enabled:
+            return super().get_results(data)
+        return data[config.keys["data"]]
+
+    def _config(self) -> ResponseConfig:
+        # The browsable API asks for results on detail views too, where nothing was
+        # paginated and there is no request.
+        request = getattr(self, "request", None)
+        context = getattr(request, "parser_context", None) or {}
+        return config_for(context.get("view"), request)
