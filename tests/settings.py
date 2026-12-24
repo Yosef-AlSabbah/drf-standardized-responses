@@ -1,4 +1,5 @@
 SECRET_KEY = 'fake-key'
+USE_TZ = True
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

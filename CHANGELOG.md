@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Removed
+- Support for Python 3.8 and 3.9, Django 3.2 to 4.1, and DRF 3.13 and 3.14. All
+  have reached end of life. `pip` keeps installing 0.1.4 on those versions.
+
+### Added
+- Tested support for Django 5.2, 6.0 and 6.1, DRF 3.15 to 3.18, and Python 3.13
+  to 3.15.
+
 ## [0.1.4] - 2025-06-24
 ### Changed
 - Updated author information with correct email contact
