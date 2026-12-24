@@ -7,6 +7,7 @@ from rest_framework import renderers
 
 from drf_standardized_responses.codes import VALIDATION_ERROR, codes_in
 from drf_standardized_responses.conf import ResponseConfig, config_for
+from drf_standardized_responses.request_id import get_request_id
 from drf_standardized_responses.responses import (
     Envelope,
     ProblemDetails,
@@ -67,6 +68,8 @@ class StandardResponseRenderer(renderers.JSONRenderer):
                 return b""
             if not _is_finished(data, config):
                 data = _wrap(data, status_code, config)
+            if config.request_id and isinstance(data, Envelope):
+                data = _with_request_id(data, context.get("request"), config)
             if isinstance(data, ProblemDetails) and response is not None:
                 response["Content-Type"] = "application/problem+json"
 
@@ -86,6 +89,18 @@ def _is_finished(data: Any, config: ResponseConfig) -> bool:
         and success in data
         and message in data
     )
+
+
+def _with_request_id(body: Envelope, request: Any, config: ResponseConfig) -> Envelope:
+    if request is None:
+        return body
+    request_id = get_request_id(request)
+    if isinstance(body, ProblemDetails):
+        return ProblemDetails(body, request_id=request_id)
+    # Copy both levels, because the view may still hold them.
+    key = str(config.keys["meta"])
+    meta = {**(body.get(key) or {}), "request_id": request_id}
+    return Envelope({**body, key: meta})
 
 
 def _wrap(data: Any, status_code: int, config: ResponseConfig) -> Envelope:

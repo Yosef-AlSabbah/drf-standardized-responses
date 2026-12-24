@@ -217,3 +217,16 @@ the envelope. See [Errors](errors.md#problem-details).
 
 Default: `"about:blank"`. The `type` of a problem. `{code}` in it is replaced by the error's
 code, so `"https://api.example.com/errors/{code}"` can point to a page about each error.
+
+## Request ids
+
+### `REQUEST_ID`
+
+Default: `False`. Set it to `True` to add the id of the request to every body, under
+`meta.request_id`, or as the `request_id` member of a problem. See
+[Request ids](request-ids.md).
+
+### `REQUEST_ID_HEADER`
+
+Default: `"X-Request-ID"`. The header an id is read from and sent back in. This applies to the
+whole project; a view cannot override it.

@@ -84,6 +84,8 @@ class ResponseSettings(TypedDict, total=False):
     ERROR_CODES: bool
     ERROR_FORMAT: ErrorFormat
     PROBLEM_TYPE_URI: str
+    REQUEST_ID: bool
+    REQUEST_ID_HEADER: str
 
 
 #: What a view's ``standard_responses`` attribute, or a selector, may say.
@@ -127,6 +129,9 @@ class ResponseConfig:
             details (``ERROR_FORMAT``).
         problem_type_uri: The ``type`` of a problem (``PROBLEM_TYPE_URI``).
             ``{code}`` in it stands for the error's code.
+        request_id: Whether a body has the id of the request (``REQUEST_ID``).
+        request_id_header: The header that carries the id
+            (``REQUEST_ID_HEADER``).
     """
 
     enabled: bool = True
@@ -147,6 +152,8 @@ class ResponseConfig:
     error_codes: bool = False
     error_format: ErrorFormat = "envelope"
     problem_type_uri: str = "about:blank"
+    request_id: bool = False
+    request_id_header: str = "X-Request-ID"
 
     @property
     def wants_codes(self) -> bool:
@@ -261,6 +268,8 @@ _PARSERS: Mapping[str, Callable[[str, Any, ResponseConfig], Any]] = {
     "ERROR_CODES": _parse_bool,
     "ERROR_FORMAT": _one_of("envelope", "problem"),
     "PROBLEM_TYPE_URI": _parse_str,
+    "REQUEST_ID": _parse_bool,
+    "REQUEST_ID_HEADER": _parse_str,
 }
 
 
