@@ -91,16 +91,14 @@ Add the following to your Django `settings.py`:
 ```python
 REST_FRAMEWORK = {
     # Use the custom exception handler
-    'EXCEPTION_HANDLER': 'drf_standardized_responses.exceptions.standardized_exception_handler',
-
+    "EXCEPTION_HANDLER": "drf_standardized_responses.exceptions.standardized_exception_handler",
     # Use the custom pagination class
-    'DEFAULT_PAGINATION_CLASS': 'drf_standardized_responses.pagination.StandardPagination',
-
+    "DEFAULT_PAGINATION_CLASS": "drf_standardized_responses.pagination.StandardPagination",
     # Use the custom renderer
-    'DEFAULT_RENDERER_CLASSES': [
-        'drf_standardized_responses.renderers.StandardResponseRenderer',
+    "DEFAULT_RENDERER_CLASSES": [
+        "drf_standardized_responses.renderers.StandardResponseRenderer",
         # Add other renderers if needed, like BrowsableAPIRenderer
-        'rest_framework.renderers.BrowsableAPIRenderer',
+        "rest_framework.renderers.BrowsableAPIRenderer",
     ],
 }
 ```
@@ -121,14 +119,14 @@ response = StandardResponse.success(
     data={"key": "value"},
     message="Data retrieved successfully",
     meta={"custom_meta": "value"},
-    status_code=200
+    status_code=200,
 )
 
 # Create an error response
 response = StandardResponse.error(
     message="Validation failed",
     errors={"field": ["This field is required"]},
-    status_code=400
+    status_code=400,
 )
 ```
 

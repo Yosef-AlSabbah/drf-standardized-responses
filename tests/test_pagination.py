@@ -4,6 +4,7 @@ Tests for the StandardPagination class.
 This module tests the functionality of the StandardPagination class in providing
 standardized paginated responses.
 """
+
 from unittest.mock import MagicMock
 
 import pytest
@@ -27,9 +28,9 @@ class TestStandardPagination:
     def test_pagination_attributes(self):
         """Test that pagination attributes are correctly set."""
         assert self.pagination.page_size == 10
-        assert self.pagination.page_size_query_param == 'page_size'
+        assert self.pagination.page_size_query_param == "page_size"
         assert self.pagination.max_page_size == 100
-        assert self.pagination.page_query_param == 'page'
+        assert self.pagination.page_query_param == "page"
 
     def test_get_paginated_response(self):
         """Test that get_paginated_response returns a correctly structured response."""
@@ -37,7 +38,7 @@ class TestStandardPagination:
         data = [{"id": 1, "name": "Item 1"}, {"id": 2, "name": "Item 2"}]
 
         # Create a mock request
-        request = Request(self.factory.get('/'))
+        request = Request(self.factory.get("/"))
         self.pagination.request = request
 
         # Mock the pagination page attributes
@@ -47,7 +48,9 @@ class TestStandardPagination:
         self.pagination.page.paginator.num_pages = 5
 
         # Mock the necessary methods
-        self.pagination.get_next_link = MagicMock(return_value="http://testserver/api/items?page=2")
+        self.pagination.get_next_link = MagicMock(
+            return_value="http://testserver/api/items?page=2"
+        )
         self.pagination.get_previous_link = MagicMock(return_value=None)
         self.pagination.get_page_size = MagicMock(return_value=10)
 
@@ -75,7 +78,7 @@ class TestStandardPagination:
     def test_pagination_with_custom_page_size(self):
         """Test pagination with a custom page size from query parameters."""
         # Create a request with a page_size parameter
-        request = Request(self.factory.get('/?page_size=5'))
+        request = Request(self.factory.get("/?page_size=5"))
 
         # Setup the pagination with the request
         self.pagination.request = request
@@ -87,7 +90,7 @@ class TestStandardPagination:
     def test_pagination_with_invalid_page_size(self):
         """Test pagination with an invalid page size parameter."""
         # Create a request with an invalid page_size parameter
-        request = Request(self.factory.get('/?page_size=invalid'))
+        request = Request(self.factory.get("/?page_size=invalid"))
 
         # Setup the pagination with the request
         self.pagination.request = request
@@ -99,7 +102,7 @@ class TestStandardPagination:
     def test_pagination_with_excessive_page_size(self):
         """Test pagination with a page size that exceeds the maximum."""
         # Create a request with a page_size parameter that exceeds max_page_size
-        request = Request(self.factory.get('/?page_size=200'))
+        request = Request(self.factory.get("/?page_size=200"))
 
         # Setup the pagination with the request
         self.pagination.request = request

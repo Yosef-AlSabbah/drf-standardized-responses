@@ -4,6 +4,7 @@ Renderers for standardizing DRF API responses.
 This module provides renderers that automatically format API responses
 according to the StandardResponse structure.
 """
+
 from rest_framework import renderers
 
 from drf_standardized_responses.responses import StandardResponse
@@ -51,12 +52,12 @@ class StandardResponseRenderer(renderers.JSONRenderer):
                 status that must not have a body.
         """
         # Extract the response object from the renderer context
-        response = renderer_context.get('response', None) if renderer_context else None
+        response = renderer_context.get("response", None) if renderer_context else None
 
         if response is not None and (
             response.status_code < 200 or response.status_code in _BODYLESS_STATUSES
         ):
-            return b''
+            return b""
 
         # If data already has the expected format structure, assume it's already been wrapped
         if isinstance(data, dict) and "success" in data and "message" in data:
@@ -67,27 +68,25 @@ class StandardResponseRenderer(renderers.JSONRenderer):
             if isinstance(data, dict):
                 # Copy, because this dict still belongs to the view
                 errors = dict(data)
-                message = errors.pop('message', 'An error occurred')
+                message = errors.pop("message", "An error occurred")
             elif isinstance(data, (list, tuple)):
-                message = 'An error occurred'
+                message = "An error occurred"
                 errors = data
             else:
-                message = str(data) if data else 'An error occurred'
+                message = str(data) if data else "An error occurred"
                 errors = None
 
             return super().render(
                 StandardResponse.error(
-                    message=message,
-                    status_code=response.status_code,
-                    errors=errors
+                    message=message, status_code=response.status_code, errors=errors
                 ).data,
                 accepted_media_type,
-                renderer_context
+                renderer_context,
             )
 
         # Handle success responses (status codes < 400)
         return super().render(
             StandardResponse.success(data=data).data,
             accepted_media_type,
-            renderer_context
+            renderer_context,
         )

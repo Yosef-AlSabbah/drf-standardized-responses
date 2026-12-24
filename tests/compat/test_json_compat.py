@@ -40,11 +40,20 @@ EXPECTED = {
         FAIL_WITH % ("An error occurred", '{"name":["This field is required."]}'),
     ),
     "error-helper": (422, FAIL_WITH % ("Nope", '{"a":["b"]}')),
-    "raise-validation-dict": (400, FAIL_WITH % ("Validation failed", '{"name":["Bad."]}')),
+    "raise-validation-dict": (
+        400,
+        FAIL_WITH % ("Validation failed", '{"name":["Bad."]}'),
+    ),
     "raise-validation-string": (400, FAIL_WITH % ("Validation failed", '["Bad."]')),
     "raise-not-found": (404, FAIL % "Not found."),
-    "raise-throttled": (429, FAIL % "Request was throttled. Expected available in 5 seconds."),
-    "raise-structured-409": (409, FAIL_WITH % ("Request failed", '{"version":"stale"}')),
+    "raise-throttled": (
+        429,
+        FAIL % "Request was throttled. Expected available in 5 seconds.",
+    ),
+    "raise-structured-409": (
+        409,
+        FAIL_WITH % ("Request failed", '{"version":"stale"}'),
+    ),
     "raise-http404": (404, FAIL % "No such page"),
     "raise-http404-empty": (404, FAIL % "Not found."),
     "raise-get-object-or-404": (404, FAIL % "No Group matches the given query."),

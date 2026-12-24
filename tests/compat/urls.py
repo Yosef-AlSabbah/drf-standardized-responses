@@ -47,7 +47,9 @@ CASES = {
     "lookalike": lambda: Response({"success": 3, "message": "text", "id": 4}),
     # Errors returned by the view
     "error-detail": lambda: Response({"detail": "Nope"}, status=404),
-    "error-message": lambda: Response({"message": "Nope", "field": ["bad"]}, status=400),
+    "error-message": lambda: Response(
+        {"message": "Nope", "field": ["bad"]}, status=400
+    ),
     "error-message-only": lambda: Response({"message": "Nope"}, status=409),
     "error-string": lambda: Response("Nope", status=400),
     "error-list": lambda: Response(["a", "b"], status=400),
@@ -55,7 +57,9 @@ CASES = {
     "error-serializer": _invalid_serializer,
     "error-helper": lambda: StandardResponse.error("Nope", {"a": ["b"]}, 422),
     # Errors raised by the view
-    "raise-validation-dict": lambda: _raise(exceptions.ValidationError({"name": ["Bad."]})),
+    "raise-validation-dict": lambda: _raise(
+        exceptions.ValidationError({"name": ["Bad."]})
+    ),
     "raise-validation-string": lambda: _raise(exceptions.ValidationError("Bad.")),
     "raise-not-found": lambda: _raise(exceptions.NotFound()),
     "raise-throttled": lambda: _raise(exceptions.Throttled(wait=5)),
@@ -63,7 +67,9 @@ CASES = {
     "raise-http404": lambda: _raise(Http404("No such page")),
     "raise-http404-empty": lambda: _raise(Http404()),
     "raise-get-object-or-404": lambda: get_object_or_404(Group, pk=0),
-    "raise-django-permission-denied": lambda: _raise(DjangoPermissionDenied("internal")),
+    "raise-django-permission-denied": lambda: _raise(
+        DjangoPermissionDenied("internal")
+    ),
     "raise-unexpected": lambda: _raise(ValueError("internal")),
 }
 
