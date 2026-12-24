@@ -8,9 +8,11 @@ import sys
 
 import pytest
 from django.contrib.auth.models import Group
+from django.core.exceptions import BadRequest, SuspiciousOperation
 from django.core.signals import got_request_exception
 from django.db import connection
 from django.http import Http404
+from django.http.multipartparser import MultiPartParserError
 from django.test import Client
 from django.urls import Resolver404, path
 from rest_framework.response import Response
@@ -31,7 +33,15 @@ class WriteThenSucceed(APIView):
         return Response({})
 
 
+class WriteThenRefuse(APIView):
+    def post(self, request):
+        Group.objects.create(name="partial")
+        # Django checks the size here.
+        return Response({"size": len(request._request.body)})
+
+
 urlpatterns = [
+    path("refuse/", WriteThenRefuse.as_view()),
     path("fail/", WriteThenFail.as_view()),
     path("succeed/", WriteThenSucceed.as_view()),
 ]
@@ -93,3 +103,49 @@ def test_test_client_raises_as_it_does_for_any_django_view():
 )
 def test_http404_without_a_message(exc):
     assert standardized_exception_handler(exc, {}).data["message"] == "Not found."
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_refused_request_is_not_a_crash(atomic_requests, settings, caplog):
+    settings.DATA_UPLOAD_MAX_MEMORY_SIZE = 10
+    signals = []
+
+    def receiver(sender, **kwargs):
+        signals.append(sender)
+
+    got_request_exception.connect(receiver)
+    try:
+        response = Client().post("/refuse/", "x" * 11, content_type="text/plain")
+    finally:
+        got_request_exception.disconnect(receiver)
+
+    assert response.status_code == 400
+    assert response.json() == {
+        "success": False,
+        "message": "Request failed",
+        "data": {},
+    }
+    assert not signals
+    assert not Group.objects.exists()
+    # Security monitoring listens to this logger.
+    [record] = [r for r in caplog.records if r.levelname == "ERROR"]
+    assert record.name == "django.security.RequestDataTooBig"
+    assert record.status_code == 400
+    assert record.request is response.wsgi_request
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [BadRequest("why"), MultiPartParserError("why"), SuspiciousOperation("why")],
+)
+def test_the_reason_for_refusing_a_request_is_not_sent(exc, settings):
+    settings.DRF_STANDARDIZED_RESPONSES = {"ERROR_CODES": True}
+    response = standardized_exception_handler(exc, {})
+    assert response.status_code == 400
+    assert response.data["code"] == "bad_request"
+    assert "why" not in str(response.data)
+
+
+def test_a_refused_request_is_raised_if_the_project_asked_for_that(settings):
+    settings.DRF_STANDARDIZED_RESPONSES = {"UNHANDLED_EXCEPTIONS": "raise"}
+    assert standardized_exception_handler(BadRequest(), {}) is None

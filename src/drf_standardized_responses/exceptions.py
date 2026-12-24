@@ -7,14 +7,16 @@ from contextvars import copy_context
 from typing import Any
 
 from django.conf import settings
+from django.core.exceptions import SuspiciousOperation
 from django.core.signals import got_request_exception
 from django.http import Http404
 from django.utils.functional import Promise
+from django.utils.log import log_response
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import exception_handler, set_rollback
 
-from drf_standardized_responses.codes import code_for_exception
+from drf_standardized_responses.codes import REFUSED_REQUEST, code_for_exception
 from drf_standardized_responses.conf import ResponseConfig, config_for
 from drf_standardized_responses.responses import error_body
 
@@ -29,6 +31,9 @@ def standardized_exception_handler(
 
     Exceptions that DRF handles keep their status and headers, such as
     ``WWW-Authenticate`` and ``Retry-After``; only the body changes.
+
+    A request that Django refuses, for example for its size, gets a 400, as in any
+    Django view.
 
     Any other exception becomes a generic 500 response that says nothing about the
     cause. Because the exception stops here, this handler does what Django would
@@ -69,6 +74,11 @@ def standardized_exception_handler(
             config.unhandled_exceptions == "raise_in_debug" and settings.DEBUG
         ):
             return None
+        if isinstance(exc, REFUSED_REQUEST):
+            body = error_body(config, config.message("request_failed"), None, 400, code)
+            response = Response(body, status=400)
+            _report_refused(exc, context, response)
+            return response
         _report_unhandled(exc, context)
         body = error_body(config, config.message("server_error"), None, 500, code)
         return Response(body, status=500)
@@ -105,13 +115,35 @@ def _http404_message(exc: Http404, config: ResponseConfig) -> str:
     return str(NotFound.default_detail)
 
 
+def _report_refused(
+    exc: Exception, context: dict[str, Any], response: Response
+) -> None:
+    """Do for a refused request what Django does when the exception reaches it."""
+    set_rollback()
+    if isinstance(exc, SuspiciousOperation):
+        # Security monitoring listens to these loggers. Django itself logs the other
+        # refused requests when it sees the 400.
+        log_response(
+            str(exc),
+            response=response,
+            request=_django_request(context),
+            logger=logging.getLogger(f"django.security.{type(exc).__name__}"),
+            level="error",
+            exception=exc,
+        )
+
+
+def _django_request(context: dict[str, Any]) -> Any:
+    """Return Django's request, not the DRF wrapper around it."""
+    request = context.get("request")
+    return getattr(request, "_request", request)
+
+
 def _report_unhandled(exc: Exception, context: dict[str, Any]) -> None:
     """Do for a swallowed exception what Django does for one that reaches it."""
     logger.error("Internal server error occurred", exc_info=exc)
     set_rollback()
-    # Receivers expect Django's request, not the DRF wrapper around it.
-    request = context.get("request")
-    request = getattr(request, "_request", request)
+    request = _django_request(context)
 
     if _in_event_loop():
         # An asynchronous receiver cannot be called from a thread that runs an event

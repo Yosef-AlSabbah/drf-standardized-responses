@@ -10,6 +10,7 @@ raises becomes a response in the standard format.
 | A DRF exception with structured details | its status | `Request failed` | the details |
 | Django's `Http404` | 404 | its text, see [`EXPOSE_HTTP404_MESSAGE`](settings.md#expose_http404_message) | |
 | Django's `PermissionDenied` | 403 | `Request failed` | |
+| A request Django refuses, such as one over `DATA_UPLOAD_MAX_MEMORY_SIZE` | 400 | `Request failed` | |
 | Anything else | 500 | `Internal server error` | |
 
 Headers that DRF sets, such as `WWW-Authenticate` and `Retry-After`, are kept.

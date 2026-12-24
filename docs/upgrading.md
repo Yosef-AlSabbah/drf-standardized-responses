@@ -18,6 +18,7 @@ These were bugs. If your client worked around one of them, look here first.
 | A view returns a list with an error status | `message` is the list as Python text, such as `"['a', 'b']"` | `message` is `"An error occurred"`, and `errors` is the list |
 | `raise Http404` without a text | `message` is empty | `message` is `"Not found."` |
 | 401 and 429 | No `WWW-Authenticate` and `Retry-After` headers | The headers DRF sets |
+| Django refuses a request inside a view, for example for its size | 500, `"Internal server error"` | 400, `"Request failed"`, as in any Django view |
 | An unexpected exception with `ATOMIC_REQUESTS` | What the view had written is **kept** | It is rolled back |
 | An unexpected exception | Error trackers may not hear of it | They do |
 
