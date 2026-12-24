@@ -4,6 +4,8 @@ An unexpected exception becomes a JSON response without being hidden.
 Everything Django would have done with the exception still has to happen.
 """
 
+import sys
+
 import pytest
 from django.contrib.auth.models import Group
 from django.core.signals import got_request_exception
@@ -59,7 +61,7 @@ def test_error_trackers_are_told(caplog):
     received = []
 
     def receiver(sender, request, **kwargs):
-        received.append(request)
+        received.append((request, sys.exc_info()[1]))
 
     got_request_exception.connect(receiver)
     try:
@@ -68,8 +70,11 @@ def test_error_trackers_are_told(caplog):
         got_request_exception.disconnect(receiver)
 
     assert response.json()["message"] == "Internal server error"
+    [(request, exception)] = received
     # Django's own request, as every receiver expects.
-    assert received == [response.wsgi_request]
+    assert request is response.wsgi_request
+    # Error trackers read the exception from here.
+    assert repr(exception) == "ValueError('internal')"
     # And the traceback is logged.
     records = [
         r for r in caplog.records if r.name.startswith("drf_standardized_responses")

@@ -51,6 +51,9 @@ All notable changes to this project will be documented in this file.
   `StandardPaginationMixin` for your own pagination classes.
 - OpenAPI schemas that match the real responses, with drf-spectacular and
   `drf_standardized_responses.openapi.StandardAutoSchema`.
+- `drf_standardized_responses.testing`: assertions for the tests of an API.
+- Tested support for asynchronous views with `adrf`.
+- A benchmark, in `benchmarks/overhead.py`.
 - Translatable default messages, with Arabic included.
 - A system check that finds mistakes in the settings, if the package is in
   `INSTALLED_APPS`.

@@ -88,6 +88,7 @@ packages = ["src/drf_standardized_responses"]
 include = [
     "src/drf_standardized_responses",
     "tests",
+    "benchmarks",
     "docs",
     "scripts",
     "tox.ini",
@@ -124,6 +125,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ARG", "D", "E501", "S"]
+"benchmarks/**" = ["D205", "E501"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

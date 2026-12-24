@@ -29,6 +29,9 @@ To get Django's debug page while you develop, set
 In tests, Django's client raises such an exception instead of returning the 500, as it does
 for any Django view. To check the response, use `APIClient(raise_request_exception=False)`.
 
+This holds for asynchronous views too, such as those of
+[adrf](https://github.com/em1208/adrf).
+
 ## Codes
 
 Messages are for people. They get reworded and translated, so a client that compares them
