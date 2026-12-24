@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   lint:
-    name: Lint and types
+    name: Lint, types and documentation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -23,7 +23,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-      - run: uvx --python 3.13 --with tox-uv tox run -e lint,typing
+      - run: uvx --python 3.13 --with tox-uv tox run -e lint,typing,docs
 
   package:
     name: Package installs from wheel and sdist

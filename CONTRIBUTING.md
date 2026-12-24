@@ -48,10 +48,10 @@ Run the tests with one set of versions:
 uv run pytest
 ```
 
-Check style, formatting and types:
+Check style, formatting, types and documentation:
 
 ```bash
-uv run tox run -e lint,typing
+uv run tox run -e lint,typing,docs
 ```
 
 Run everything on every supported version, as CI does. `uv` downloads the Python
@@ -69,6 +69,19 @@ uv run tox run-parallel
   in the pull request why the old output was a bug.
 - A warning fails the test run, which is how we find out about deprecations early.
 
+## Documentation
+
+The pages are in `docs/`. To see them as a site:
+
+```bash
+uv run mkdocs serve
+```
+
+If you add a setting, describe it in `docs/settings.md` and list it in `README.md`. If you change
+the format, change `docs/specification.md` and `docs/response.schema.json`. Tests check all of
+these. After you edit a translation, run
+`uv run --with polib python scripts/compile_messages.py`.
+
 ## Rules of the code
 
 - **Existing users come first.** With no settings, an upgrade does not change a response.
@@ -81,6 +94,8 @@ uv run tox run-parallel
   parameters, return value and exceptions. Add an example where it helps.
 - Comments explain why, not what.
 - Add a line to `CHANGELOG.md` under "Unreleased" if users will notice the change.
+
+The maintainer's steps for a release are in [docs/releasing.md](docs/releasing.md).
 
 ## Licensing
 

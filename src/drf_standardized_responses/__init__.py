@@ -6,5 +6,5 @@ Import from the submodules, for example
 re-exported here because DRF cannot be imported before Django is configured.
 """
 
-__version__ = "0.1.4"
+__version__ = "0.2.0"
 __author__ = "Yousef M. Y. Al Sabbah <itzyousefalsabbah@gmail.com>"

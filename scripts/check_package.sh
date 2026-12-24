@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Install the wheel and the sdist, each into its own empty environment, and use
 # the installed package. This finds files missing from the package, which the
-# test suite cannot because it runs next to the source.
+# test suite cannot because it runs next to the source. The example project's tests
+# then run against the installed package.
 #
 # Usage: scripts/check_package.sh <dist directory>
 set -euo pipefail
 
+example=$(realpath "$(dirname "$0")/../example")
 dist=$(realpath "${1:?usage: $0 <dist directory>}")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -34,4 +36,9 @@ body = renderers.StandardResponseRenderer().render({"id": 1})
 assert body == b'{"success":true,"message":"Operation successful","data":{"id":1}}', body
 print("ok", metadata.version(name))
 PYTHON
+    # The example needs the optional integration, which the check above did without.
+    uv pip install --quiet --python env/bin/python "$package[spectacular]"
+    rm -rf example
+    cp -r "$example" example
+    env/bin/python example/manage.py test shop --verbosity 0
 done
