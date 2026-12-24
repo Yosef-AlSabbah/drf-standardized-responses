@@ -1,83 +1,75 @@
+"""Turn exceptions into error responses in the standard format."""
+
 import logging
-from typing import Dict, Any
+from typing import Any
 
 from django.core.signals import got_request_exception
 from django.http import Http404
 from django.utils.functional import Promise
 from rest_framework.exceptions import NotFound
-from rest_framework.views import exception_handler, set_rollback
 from rest_framework.response import Response
+from rest_framework.views import exception_handler, set_rollback
 
 from drf_standardized_responses.responses import StandardResponse
 
-# Configure a logger for the module
 logger = logging.getLogger(__name__)
 
 
-def standardized_exception_handler(exc: Exception, context: Dict[str, Any]) -> Response:
+def standardized_exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
     """
-    Django REST Framework exception handler that standardizes API error responses.
+    Handle an exception raised by a view.
 
-    This handler wraps DRF's default exception handling to ensure all API errors
-    follow a consistent response structure. It extracts relevant information from
-    exceptions and formats them according to the project's response standards.
-    Headers set by DRF, such as ``WWW-Authenticate`` and ``Retry-After``, are kept.
+    Exceptions that DRF handles keep their status and headers, such as
+    ``WWW-Authenticate`` and ``Retry-After``; only the body changes.
 
-    An exception DRF does not know becomes a generic 500 response. Because the
-    exception stops here, this handler does what Django would have done with it:
-    it logs the traceback, rolls back the ``ATOMIC_REQUESTS`` transaction and
-    sends ``got_request_exception``, the signal error trackers listen to.
+    Any other exception becomes a generic 500 response that says nothing about the
+    cause. Because the exception stops here, this handler does what Django would
+    have done with it: it logs the traceback, rolls back the ``ATOMIC_REQUESTS``
+    transaction and sends ``got_request_exception``, the signal error trackers
+    listen to.
 
     Args:
-        exc: The exception instance raised during request processing.
-        context: A dictionary containing contextual information about the request.
+        exc: The exception.
+        context: DRF's description of where it was raised, with ``view`` and
+            ``request``.
 
     Returns:
-        Response: A standardized API error response with appropriate status code
-                 and error details.
+        The error response.
 
     Example:
-        To use this handler, add the following to your Django settings:
+        ::
 
-        REST_FRAMEWORK = {
-            'EXCEPTION_HANDLER': 'drf_standardized_responses.exceptions.standardized_exception_handler',
-            # other settings...
-        }
+            REST_FRAMEWORK = {
+                "EXCEPTION_HANDLER": (
+                    "drf_standardized_responses.exceptions."
+                    "standardized_exception_handler"
+                ),
+            }
     """
-    # Initialize errors variable to None by default
-    errors = None
-
-    # Call Django REST Framework's default exception handler to get the initial response
     response = exception_handler(exc, context)
 
-    if response is not None:
-        # Extract the 'detail' attribute from the exception, if available
-        detail = getattr(exc, "detail", None)
+    if response is None:
+        _report_unhandled(exc, context)
+        return StandardResponse.error(message="Internal server error", status_code=500)
 
-        # Special handling for Http404 exceptions - retain their original message
-        if isinstance(exc, Http404):
-            message = _http404_message(exc)
-        # Check if the detail is a list or dictionary (e.g., validation errors)
-        elif isinstance(detail, (list, dict)):
-            # Use a specific message for validation errors, otherwise a generic one
-            message = (
-                "Validation failed" if response.status_code == 400 else "Request failed"
-            )
-            errors = detail  # Include the detailed errors
-        else:
-            # Handle other types of errors with a generic message
-            message = str(detail) if detail else "Request failed"
+    errors = None
+    detail = getattr(exc, "detail", None)
 
-        # Replace the body only, so that the headers DRF set are not lost
-        response.data = StandardResponse.error(
-            message=message, status_code=response.status_code, errors=errors
-        ).data
-        return response
+    if isinstance(exc, Http404):
+        message = _http404_message(exc)
+    elif isinstance(detail, (list, dict)):
+        message = (
+            "Validation failed" if response.status_code == 400 else "Request failed"
+        )
+        errors = detail
+    else:
+        message = str(detail) if detail else "Request failed"
 
-    _report_unhandled(exc, context)
-
-    # If no response is generated by the default handler, return a generic 500 error
-    return StandardResponse.error(message="Internal server error", status_code=500)
+    # Replace the body only, so that the headers DRF set are not lost.
+    response.data = StandardResponse.error(
+        message=message, errors=errors, status_code=response.status_code
+    ).data
+    return response
 
 
 def _http404_message(exc: Http404) -> str:
@@ -93,7 +85,7 @@ def _http404_message(exc: Http404) -> str:
     return str(NotFound.default_detail)
 
 
-def _report_unhandled(exc: Exception, context: Dict[str, Any]) -> None:
+def _report_unhandled(exc: Exception, context: dict[str, Any]) -> None:
     """Do for a swallowed exception what Django does for one that reaches it."""
     logger.error("Internal server error occurred", exc_info=exc)
     set_rollback()

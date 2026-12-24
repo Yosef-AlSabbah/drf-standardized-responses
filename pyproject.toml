@@ -80,6 +80,7 @@ packages = ["src/drf_standardized_responses"]
 include = [
     "src/drf_standardized_responses",
     "tests",
+    "scripts",
     "tox.ini",
     "LICENSE",
     "README.md",
@@ -108,11 +109,12 @@ select = [
 ignore = [
   "D203", "D212",  # conflict with D211 and D213
   "D107",  # __init__ is documented by the class
+  "S101",  # assert narrows types here; it never checks input
   "RUF012",  # DRF configures classes through plain mutable attributes
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["ARG", "D", "S"]
+"tests/**" = ["ARG", "D", "E501", "S"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -142,4 +144,5 @@ source_pkgs = ["drf_standardized_responses"]
 
 [tool.coverage.report]
 show_missing = true
+fail_under = 95
 skip_covered = true

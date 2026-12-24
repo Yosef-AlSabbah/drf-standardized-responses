@@ -12,7 +12,6 @@ from django.contrib.auth.models import Group
 from django.test import RequestFactory
 from rest_framework import filters, generics, renderers, serializers
 from rest_framework.request import Request
-from rest_framework.response import Response
 
 from drf_standardized_responses.pagination import StandardPagination
 

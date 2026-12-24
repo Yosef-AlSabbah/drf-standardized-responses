@@ -1,43 +1,48 @@
-"""
-Standardized response structures for Django REST Framework.
+"""Build responses in the standard format."""
 
-This module provides classes and utilities to create consistent API responses
-across a Django REST Framework application.
-"""
+from typing import Any
 
-from typing import Any, Dict, Optional, Union
 from rest_framework.response import Response
 
 
 class StandardResponse:
     """
-    A utility class for creating standardized API responses.
+    Create success and error responses in the standard format.
 
-    This class provides static methods to generate consistently structured
-    response dictionaries for both successful and error responses.
+    Views do not have to use this class: `StandardResponseRenderer` wraps whatever
+    they return. Use it to set the message or to add ``meta``.
 
-    Attributes:
-        None (this is a utility class with static methods)
+    Example:
+        ::
+
+            def post(self, request):
+                order = create_order(request.data)
+                return StandardResponse.success(
+                    data=OrderSerializer(order).data,
+                    message="Order placed",
+                    status_code=201,
+                )
     """
 
     @staticmethod
     def success(
         data: Any = None,
         message: str = "Operation successful",
-        meta: Optional[Dict[str, Any]] = None,
+        meta: dict[str, Any] | None = None,
         status_code: int = 200,
     ) -> Response:
         """
-        Create a standardized success response.
+        Create a success response.
 
         Args:
-            data: The main response data to return.
-            message: A human-readable success message.
-            meta: Additional metadata to include in the response.
-            status_code: The HTTP status code for the response.
+            data: The payload. ``None`` is sent as ``{}``.
+            message: A sentence for people. Clients should not depend on it.
+            meta: Information about the payload, such as pagination. The key is
+                left out of the body when this is empty.
+            status_code: The HTTP status code.
 
         Returns:
-            Response: A DRF Response object with standardized structure.
+            A DRF response whose data is the finished body.
         """
         response_data = {
             "success": True,
@@ -53,21 +58,22 @@ class StandardResponse:
     @staticmethod
     def error(
         message: str = "An error occurred",
-        errors: Optional[Union[Dict, list]] = None,
+        errors: dict[str, Any] | list[Any] | None = None,
         status_code: int = 400,
     ) -> Response:
         """
-        Create a standardized error response.
+        Create an error response.
 
         Args:
-            message: A human-readable error message.
-            errors: Detailed error information (can be a dict or list).
-            status_code: The HTTP status code for the response.
+            message: A sentence for people. Clients should not depend on it.
+            errors: Details, usually a mapping of field name to a list of
+                messages. The key is left out of the body when this is empty.
+            status_code: The HTTP status code.
 
         Returns:
-            Response: A DRF Response object with standardized structure.
+            A DRF response whose data is the finished body.
         """
-        response_data = {
+        response_data: dict[str, Any] = {
             "success": False,
             "message": message,
             "data": {},

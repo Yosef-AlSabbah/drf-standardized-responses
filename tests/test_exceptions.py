@@ -7,7 +7,7 @@ consistently formatting API error responses.
 
 from django.http import Http404
 from rest_framework import status
-from rest_framework.exceptions import APIException, ValidationError, NotFound
+from rest_framework.exceptions import APIException, NotFound, ValidationError
 from rest_framework.test import APIRequestFactory
 
 from drf_standardized_responses.exceptions import standardized_exception_handler

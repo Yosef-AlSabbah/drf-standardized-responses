@@ -1,8 +1,8 @@
 from django.urls import path
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.generics import GenericAPIView
-from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.exceptions import ValidationError, NotFound, PermissionDenied
+from rest_framework.views import APIView
 
 # The pagination class is now set in the test settings, so views will use it by default.
 
