@@ -1,7 +1,7 @@
 """Tests for error codes, problem details and the project-wide error views."""
 
 import pytest
-from django.core.checks.urls import check_custom_error_handlers
+from django.core.checks import run_checks
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.http import Http404
 from django.test import Client, override_settings
@@ -283,4 +283,4 @@ def test_error_views(url, expected):
 
 
 def test_error_views_pass_the_check_of_django():
-    assert check_custom_error_handlers(None) == []
+    assert run_checks(tags=["urls"]) == []
