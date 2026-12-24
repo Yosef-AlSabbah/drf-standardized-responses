@@ -26,6 +26,8 @@ All notable changes to this project will be documented in this file.
   One raised with an object that is not text, as Django's URL resolver does,
   gives the same instead of listing URL patterns.
 - The renderer no longer removes `message` from the dict a view returned.
+- `StandardPagination` describes its own response in OpenAPI schemas. It used to
+  describe DRF's.
 - The browsable API shows filter controls on lists that use `StandardPagination`.
 
 ### Added
@@ -45,12 +47,18 @@ All notable changes to this project will be documented in this file.
   requests that never reach a DRF view, such as an unknown URL.
 - Request ids: in bodies with the `REQUEST_ID` setting, in the `X-Request-ID`
   header with `RequestIDMiddleware`, and in logs with `RequestIDFilter`.
+- `StandardLimitOffsetPagination` and `StandardCursorPagination`, and
+  `StandardPaginationMixin` for your own pagination classes.
+- OpenAPI schemas that match the real responses, with drf-spectacular and
+  `drf_standardized_responses.openapi.StandardAutoSchema`.
 - Translatable default messages, with Arabic included.
 - A system check that finds mistakes in the settings, if the package is in
   `INSTALLED_APPS`.
 - Type hints for users of the package (`py.typed`), checked in strict mode.
 
 ### Changed
+- The documentation no longer says that DRF's `PAGE_SIZE` changes the page size of
+  `StandardPagination`. It never did; use a subclass.
 - Releases go to PyPI by trusted publishing, from one workflow. The upload to
   GitHub Packages is gone: GitHub has no registry for Python packages.
 - The licence is declared as the SPDX expression `BSD-3-Clause`.

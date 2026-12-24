@@ -19,6 +19,19 @@ from drf_standardized_responses.responses import (
 _BODYLESS_STATUSES = frozenset({204, 205, 304})
 
 
+def has_no_body(status_code: int) -> bool:
+    """
+    Tell whether HTTP forbids a body with this status.
+
+    Args:
+        status_code: The HTTP status code.
+
+    Returns:
+        ``True`` for 1xx, 204, 205 and 304.
+    """
+    return status_code < 200 or status_code in _BODYLESS_STATUSES
+
+
 class StandardResponseRenderer(renderers.JSONRenderer):
     """
     A JSON renderer that puts every response in the standard format.
@@ -64,7 +77,7 @@ class StandardResponseRenderer(renderers.JSONRenderer):
 
         if config.enabled:
             status_code: int = 200 if response is None else response.status_code
-            if status_code < 200 or status_code in _BODYLESS_STATUSES:
+            if has_no_body(status_code):
                 return b""
             if not _is_finished(data, config):
                 data = _wrap(data, status_code, config)
