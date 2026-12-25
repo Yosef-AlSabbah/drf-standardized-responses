@@ -8,6 +8,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "drf_spectacular",
     "drf_standardized_responses",
 ]
 DATABASES = {
@@ -19,6 +20,7 @@ DATABASES = {
 ROOT_URLCONF = "tests.urls"
 
 REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_standardized_responses.openapi.StandardAutoSchema",
     "DEFAULT_RENDERER_CLASSES": [
         "drf_standardized_responses.renderers.StandardResponseRenderer",
     ],
