@@ -16,11 +16,12 @@ jobs:
   lint:
     name: Lint, types and documentation
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - run: uvx --python 3.13 --with tox-uv tox run -e lint,typing,docs
@@ -28,21 +29,26 @@ jobs:
   package:
     name: Package installs from wheel and sdist
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-      - run: uv build
-      - run: uvx twine check --strict dist/*
+      - name: Build with the locked version of the build backend
+        run: |
+          uv export --quiet --locked --only-group release --output-file "$RUNNER_TEMP/build.txt"
+          uv build --build-constraints "$RUNNER_TEMP/build.txt" --require-hashes
+      - run: uv run --locked --only-group release twine check --strict dist/*
       - name: Install each into a clean environment and use it
         run: scripts/check_package.sh dist
 
   test:
     name: py${{ matrix.python }} / ${{ matrix.django }} / ${{ matrix.drf }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -69,10 +75,10 @@ jobs:
           - { python: "3.14", django: django61, drf: drf318 }
           - { python: "3.15", django: django61, drf: drf318 }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - name: Run the tests
@@ -88,6 +94,7 @@ jobs:
     if: always()
     needs: [lint, package, test]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check that every job succeeded
         env:

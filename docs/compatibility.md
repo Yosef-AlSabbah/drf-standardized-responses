@@ -16,6 +16,9 @@ Python 3.10 have passed their end of life and are kept because many projects sti
 will be dropped in the next minor version. Dropping a version is always a minor release with a note
 in the changelog, never a patch release.
 
+An old version of Django or DRF working here does not make it safe. DRF before 3.18.2 has published
+security advisories, and Django 4.2 gets no more fixes. Use the newest version of both that you can.
+
 Optional: drf-spectacular 0.28 or later for [OpenAPI](openapi.md).
 
 ## Public API

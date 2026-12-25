@@ -68,11 +68,13 @@ lint = [
   "ruff>=0.14",
 ]
 docs = ["mkdocs>=1.6,<2"]
+# What builds and checks a release. CI takes the versions and hashes from uv.lock.
+release = ["hatchling>=1.27", "twine>=6.0"]
 dev = [
   { include-group = "docs" },
   { include-group = "test" },
   { include-group = "lint" },
-  "pre-commit>=4.0",
+  "pre-commit>=4.0; python_version >= '3.11'",
   "tox>=4.21; python_version >= '3.11'",
   "tox-uv>=1.13; python_version >= '3.11'",
 ]
@@ -160,6 +162,8 @@ testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
 xfail_strict = true
 filterwarnings = ["error"]
+# Show where a test hangs, before CI stops the job.
+faulthandler_timeout = 60
 
 [tool.coverage.run]
 branch = true
