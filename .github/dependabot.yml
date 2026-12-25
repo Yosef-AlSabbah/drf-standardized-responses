@@ -12,6 +12,12 @@ updates:
 
   - package-ecosystem: uv
     directory: /
+    # Leave pyproject.toml alone: raising a minimum there drops support for older versions.
+    versioning-strategy: lockfile-only
+    ignore:
+      # uv.lock holds one Django for each range of Python versions, and Dependabot would
+      # replace them all with one. Update it by hand: uv lock --upgrade-package django
+      - dependency-name: django
     schedule:
       interval: monthly
     groups:
