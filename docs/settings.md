@@ -31,6 +31,8 @@ DRF_STANDARDIZED_RESPONSES = {
     "EXPOSE_HTTP404_MESSAGE": False,
     # See Django's debug page during development.
     "UNHANDLED_EXCEPTIONS": "raise_in_debug",
+    # Give clients something more stable than a message to check.
+    "ERROR_CODES": True,
 }
 ```
 
@@ -122,6 +124,8 @@ The name of each field. Give only the ones you want to change.
     "data": "data",
     "meta": "meta",
     "errors": "errors",
+    "code": "code",
+    "error_codes": "error_codes",
 }
 ```
 
@@ -184,3 +188,32 @@ What happens to an exception that DRF does not know, such as a `KeyError` in you
 
 In every case the traceback is logged, error trackers are told, and an `ATOMIC_REQUESTS`
 transaction is rolled back.
+
+### `ERROR_CODES`
+
+Default: `False`. Set it to `True` to add codes that programs can rely on: `code` for the
+response, and `error_codes` with the same structure as `errors`.
+
+```json
+{
+  "success": false,
+  "message": "Validation failed",
+  "code": "validation_error",
+  "data": {},
+  "errors": {"email": ["Enter a valid email address."]},
+  "error_codes": {"email": ["invalid"]}
+}
+```
+
+See [Errors](errors.md) for where codes come from and how to set your own.
+
+### `ERROR_FORMAT`
+
+Default: `"envelope"`. Set it to `"problem"` to send errors as
+[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details. Successful responses keep
+the envelope. See [Errors](errors.md#problem-details).
+
+### `PROBLEM_TYPE_URI`
+
+Default: `"about:blank"`. The `type` of a problem. `{code}` in it is replaced by the error's
+code, so `"https://api.example.com/errors/{code}"` can point to a page about each error.

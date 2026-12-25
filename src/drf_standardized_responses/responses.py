@@ -1,11 +1,13 @@
 """Build responses in the standard format."""
 
 from enum import Enum
+from http.client import responses as status_phrases
 from typing import Any
 
 from django.utils.functional import Promise
 from rest_framework.response import Response
 
+from drf_standardized_responses.codes import code_for_status, codes_in
 from drf_standardized_responses.conf import ResponseConfig, config_for
 
 
@@ -24,6 +26,14 @@ class Envelope(dict[str, Any]):
 
     It is an ordinary dict. The type tells `StandardResponseRenderer` not to wrap
     the body again. A copy made with ``dict(body)`` loses that mark.
+    """
+
+
+class ProblemDetails(Envelope):
+    """
+    A finished error body in the format of RFC 9457.
+
+    `StandardResponseRenderer` sends it as ``application/problem+json``.
     """
 
 
@@ -63,30 +73,64 @@ def error_body(
     config: ResponseConfig,
     message: str | Promise | _Default | None = _DEFAULT,
     errors: Any = None,
+    status_code: int = 400,
+    code: str | None = None,
 ) -> Envelope:
     """
     Build the body of an error response.
 
     Args:
-        config: The settings to use.
+        config: The settings to use. ``ERROR_FORMAT`` decides the kind of body.
         message: A sentence for people.
         errors: Details about the error. Left out when empty.
+        status_code: The HTTP status code. It supplies the code if there is none.
+        code: A code for programs. Naming one puts it in the body even if
+            ``ERROR_CODES`` is off.
 
     Returns:
         The body.
     """
+    if message is _DEFAULT:
+        message = config.message("error")
+    if config.error_format == "problem":
+        return _problem_body(config, message, errors, status_code, code)
+
     keys = config.keys
     body = Envelope()
     if keys["success"] is not None:
         body[keys["success"]] = False
     if keys["message"] is not None:
-        body[keys["message"]] = (
-            config.message("error") if message is _DEFAULT else message
-        )
+        body[keys["message"]] = message
+    if code or config.error_codes:
+        body[str(keys["code"])] = code or code_for_status(status_code)
     if config.data_in_errors:
         body[str(keys["data"])] = config.new_empty_data()
     if errors:
         body[str(keys["errors"])] = errors
+        if config.error_codes and (error_codes := codes_in(errors)):
+            body[str(keys["error_codes"])] = error_codes
+    return body
+
+
+def _problem_body(
+    config: ResponseConfig,
+    message: Any,
+    errors: Any,
+    status_code: int,
+    code: str | None,
+) -> ProblemDetails:
+    code = code or code_for_status(status_code)
+    body = ProblemDetails(
+        type=config.problem_type_uri.replace("{code}", code),
+        title=status_phrases.get(status_code, "Error"),
+        status=status_code,
+        detail=message,
+        code=code,
+    )
+    if errors:
+        body["errors"] = errors
+        if error_codes := codes_in(errors):
+            body["error_codes"] = error_codes
     return body
 
 
@@ -143,6 +187,7 @@ class StandardResponse:
         errors: dict[str, Any] | list[Any] | None = None,
         status_code: int = 400,
         *,
+        code: str | None = None,
         view: Any = None,
     ) -> Response:
         """
@@ -154,10 +199,13 @@ class StandardResponse:
             errors: Details, usually a mapping of field name to a list of
                 messages. The key is left out of the body when this is empty.
             status_code: The HTTP status code.
+            code: A code for programs, such as ``"out_of_stock"``. Naming one puts
+                it in the body even if ``ERROR_CODES`` is off.
             view: The view, if it overrides settings for itself. Usually ``self``.
 
         Returns:
             A DRF response whose data is the finished body.
         """
         config = config_for(view, getattr(view, "request", None))
-        return Response(error_body(config, message, errors), status=status_code)
+        body = error_body(config, message, errors, status_code, code)
+        return Response(body, status=status_code)

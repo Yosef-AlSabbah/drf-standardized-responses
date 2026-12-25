@@ -11,6 +11,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import exception_handler, set_rollback
 
+from drf_standardized_responses.codes import code_for_exception
 from drf_standardized_responses.conf import ResponseConfig, config_for
 from drf_standardized_responses.responses import error_body
 
@@ -58,13 +59,16 @@ def standardized_exception_handler(
     if not config.enabled:
         return response
 
+    code = code_for_exception(exc) if config.wants_codes else None
+
     if response is None:
         if config.unhandled_exceptions == "raise" or (
             config.unhandled_exceptions == "raise_in_debug" and settings.DEBUG
         ):
             return None
         _report_unhandled(exc, context)
-        return Response(error_body(config, config.message("server_error")), status=500)
+        body = error_body(config, config.message("server_error"), None, 500, code)
+        return Response(body, status=500)
 
     errors = None
     detail = getattr(exc, "detail", None)
@@ -81,7 +85,7 @@ def standardized_exception_handler(
         message = str(detail) if detail else config.message("request_failed")
 
     # Replace the body only, so that the headers DRF set are not lost.
-    response.data = error_body(config, message, errors)
+    response.data = error_body(config, message, errors, response.status_code, code)
     return response
 
 

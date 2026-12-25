@@ -5,8 +5,14 @@ from typing import Any
 
 from rest_framework import renderers
 
+from drf_standardized_responses.codes import VALIDATION_ERROR, codes_in
 from drf_standardized_responses.conf import ResponseConfig, config_for
-from drf_standardized_responses.responses import Envelope, error_body, success_body
+from drf_standardized_responses.responses import (
+    Envelope,
+    ProblemDetails,
+    error_body,
+    success_body,
+)
 
 # Statuses that RFC 9110 forbids from carrying content, besides all of 1xx.
 _BODYLESS_STATUSES = frozenset({204, 205, 304})
@@ -61,6 +67,8 @@ class StandardResponseRenderer(renderers.JSONRenderer):
                 return b""
             if not _is_finished(data, config):
                 data = _wrap(data, status_code, config)
+            if isinstance(data, ProblemDetails) and response is not None:
+                response["Content-Type"] = "application/problem+json"
 
         rendered: bytes = super().render(data, accepted_media_type, renderer_context)
         return rendered
@@ -86,11 +94,26 @@ def _wrap(data: Any, status_code: int, config: ResponseConfig) -> Envelope:
     if isinstance(data, dict):
         # Copy, because this dict still belongs to the view.
         errors = dict(data)
+        given: dict[str, Any] = {}
         if "message" in errors:
-            return error_body(config, errors.pop("message"), errors)
-        return error_body(config, errors=errors)
+            given["message"] = errors.pop("message")
+            # Only for those who asked for codes: others have it in "errors".
+            if config.wants_codes and isinstance(errors.get("code"), str):
+                given["code"] = errors.pop("code")
+        given.setdefault("code", _validation_code(errors, status_code, config))
+        return error_body(config, errors=errors, status_code=status_code, **given)
     if isinstance(data, (list, tuple)):
-        return error_body(config, errors=data)
+        code = _validation_code(data, status_code, config)
+        return error_body(config, errors=data, status_code=status_code, code=code)
     if data:
-        return error_body(config, str(data))
-    return error_body(config)
+        return error_body(config, str(data), status_code=status_code)
+    return error_body(config, status_code=status_code)
+
+
+def _validation_code(
+    errors: Any, status_code: int, config: ResponseConfig
+) -> str | None:
+    """Give returned ``serializer.errors`` the same code as raised ones."""
+    if status_code == 400 and errors and config.wants_codes and codes_in(errors):
+        return VALIDATION_ERROR
+    return None
