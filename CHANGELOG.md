@@ -43,6 +43,8 @@ All notable changes to this project will be documented in this file.
 - Errors as RFC 9457 problem details, with the `ERROR_FORMAT` setting.
 - `drf_standardized_responses.views`: error views in the standard format for
   requests that never reach a DRF view, such as an unknown URL.
+- Request ids: in bodies with the `REQUEST_ID` setting, in the `X-Request-ID`
+  header with `RequestIDMiddleware`, and in logs with `RequestIDFilter`.
 - Translatable default messages, with Arabic included.
 - A system check that finds mistakes in the settings, if the package is in
   `INSTALLED_APPS`.
