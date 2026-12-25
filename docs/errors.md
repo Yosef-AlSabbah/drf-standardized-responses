@@ -47,6 +47,7 @@ as well.
 | A DRF exception | its own code: `not_found`, `not_authenticated`, `throttled` ... |
 | Your exception | the `code` you raise it with, or its `default_code` |
 | An error status returned by a view | by status, for example 409 gives `conflict` |
+| A request Django refuses | `bad_request` |
 | An unexpected exception | `server_error` |
 
 The codes by status are:
