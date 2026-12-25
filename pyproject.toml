@@ -68,6 +68,8 @@ lint = [
   "ruff>=0.14",
 ]
 docs = ["mkdocs>=1.6,<2"]
+# What builds and checks a release. CI takes the versions and hashes from uv.lock.
+release = ["hatchling>=1.27", "twine>=6.0"]
 dev = [
   { include-group = "docs" },
   { include-group = "test" },

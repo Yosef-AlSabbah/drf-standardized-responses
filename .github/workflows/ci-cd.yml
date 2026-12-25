@@ -37,8 +37,11 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-      - run: uv build
-      - run: uvx twine check --strict dist/*
+      - name: Build with the locked version of the build backend
+        run: |
+          uv export --quiet --locked --only-group release --output-file "$RUNNER_TEMP/build.txt"
+          uv build --build-constraints "$RUNNER_TEMP/build.txt" --require-hashes
+      - run: uv run --locked --only-group release twine check --strict dist/*
       - name: Install each into a clean environment and use it
         run: scripts/check_package.sh dist
 
