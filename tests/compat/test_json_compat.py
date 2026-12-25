@@ -3,8 +3,7 @@ The JSON this package produces with no settings, byte for byte.
 
 Existing clients depend on these bodies. A diff in this file is a change every
 user sees when they upgrade, so it needs a reason in the pull request and an
-entry in the changelog. Behaviour marked "Known bug" is pinned so that the fix
-shows up as a diff too.
+entry in the changelog.
 """
 
 import pytest
@@ -34,8 +33,7 @@ EXPECTED = {
     "error-message": (400, FAIL_WITH % ("Nope", '{"field":["bad"]}')),
     "error-message-only": (409, FAIL % "Nope"),
     "error-string": (400, FAIL % "Nope"),
-    # Known bug: the Python repr of a list is sent as the message.
-    "error-list": (400, FAIL % "['a', 'b']"),
+    "error-list": (400, FAIL_WITH % ("An error occurred", '["a","b"]')),
     "error-empty": (400, FAIL % "An error occurred"),
     "error-serializer": (
         400,
@@ -48,8 +46,7 @@ EXPECTED = {
     "raise-throttled": (429, FAIL % "Request was throttled. Expected available in 5 seconds."),
     "raise-structured-409": (409, FAIL_WITH % ("Request failed", '{"version":"stale"}')),
     "raise-http404": (404, FAIL % "No such page"),
-    # Known bug: the message is empty.
-    "raise-http404-empty": (404, FAIL % ""),
+    "raise-http404-empty": (404, FAIL % "Not found."),
     "raise-get-object-or-404": (404, FAIL % "No Group matches the given query."),
     "raise-django-permission-denied": (403, FAIL % "Request failed"),
     "raise-unexpected": (500, FAIL % "Internal server error"),
@@ -67,12 +64,13 @@ def test_body(client, case):
     assert (response.status_code, response.content.decode()) == EXPECTED[case]
 
 
-def test_no_content_is_rendered_with_a_body(client):
-    # Known bug: a 204 must not have a body. The test client strips it on the
-    # way out, so look at what the renderer produced.
+def test_no_content_has_no_body(client):
+    # The test client strips the body of a 204 on the way out, so look at what
+    # the renderer produced.
     response = client.get("/case/no-content/")
     assert response.status_code == 204
-    assert response.renderer_context["response"].rendered_content.decode() == OK % "{}"
+    assert response.renderer_context["response"].rendered_content == b""
+    assert "Content-Type" not in response
 
 
 def test_authentication_error(client):
@@ -81,13 +79,12 @@ def test_authentication_error(client):
     assert response.content.decode() == (
         FAIL % "Authentication credentials were not provided."
     )
-    # Known bug: RFC 9110 requires this header on a 401.
-    assert "WWW-Authenticate" not in response
+    # RFC 9110 requires this header on a 401.
+    assert response["WWW-Authenticate"] == 'Basic realm="api"'
 
 
 def test_throttled_headers(client):
-    # Known bug: DRF sets Retry-After and it is lost.
-    assert "Retry-After" not in client.get("/case/raise-throttled/")
+    assert client.get("/case/raise-throttled/")["Retry-After"] == "5"
 
 
 def test_pagination(client):

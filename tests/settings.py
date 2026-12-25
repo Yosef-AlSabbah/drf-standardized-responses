@@ -26,3 +26,11 @@ REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'drf_standardized_responses.exceptions.standardized_exception_handler',
     'TEST_REQUEST_DEFAULT_FORMAT': 'json',
 }
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'APP_DIRS': True,
+    }
+]
+STATIC_URL = '/static/'

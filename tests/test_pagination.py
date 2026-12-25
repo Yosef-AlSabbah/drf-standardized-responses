@@ -6,7 +6,10 @@ standardized paginated responses.
 """
 from unittest.mock import MagicMock
 
+import pytest
+from django.contrib.auth.models import Group
 from django.test import RequestFactory
+from rest_framework import filters, generics, renderers, serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -104,3 +107,24 @@ class TestStandardPagination:
         # Should be capped at max_page_size
         page_size = self.pagination.get_page_size(request)
         assert page_size == 100  # max_page_size value
+
+
+@pytest.mark.django_db
+def test_browsable_api_shows_the_filter_controls():
+    """Test that DRF can find the results inside the envelope."""
+
+    class GroupSerializer(serializers.ModelSerializer):
+        class Meta:
+            model = Group
+            fields = ["name"]
+
+    class GroupList(generics.ListAPIView):
+        queryset = Group.objects.order_by("name")
+        serializer_class = GroupSerializer
+        pagination_class = StandardPagination
+        filter_backends = [filters.SearchFilter]
+        search_fields = ["name"]
+        renderer_classes = [renderers.BrowsableAPIRenderer]
+
+    response = GroupList.as_view()(RequestFactory().get("/"))
+    assert 'name="search"' in response.render().content.decode()

@@ -8,6 +8,26 @@ All notable changes to this project will be documented in this file.
 - Support for Python 3.8 and 3.9, Django 3.2 to 4.1, and DRF 3.13 and 3.14. All
   have reached end of life. `pip` keeps installing 0.1.4 on those versions.
 
+### Fixed
+- An unexpected exception under `ATOMIC_REQUESTS` now rolls the transaction
+  back. Until now the 500 response was sent and the partial writes were
+  committed.
+- An unexpected exception now sends Django's `got_request_exception` signal, so
+  error trackers see it. **This affects tests:** Django's test client raises
+  such exceptions, as it does for any other view. Use
+  `APIClient(raise_request_exception=False)` in a test that checks the 500 body.
+- Error responses keep the headers DRF sets, such as `WWW-Authenticate` on a 401
+  and `Retry-After` on a 429.
+- Responses with status 1xx, 204, 205 and 304 no longer have a body.
+- An error response whose data is a list puts the list in `errors`, with the
+  default message. Until now `message` held the Python representation of the
+  list and `errors` was missing.
+- `Http404` without a message gives "Not found." instead of an empty message.
+  One raised with an object that is not text, as Django's URL resolver does,
+  gives the same instead of listing URL patterns.
+- The renderer no longer removes `message` from the dict a view returned.
+- The browsable API shows filter controls on lists that use `StandardPagination`.
+
 ### Added
 - Tested support for Django 5.2, 6.0 and 6.1, DRF 3.15 to 3.18, and Python 3.13
   to 3.15.
