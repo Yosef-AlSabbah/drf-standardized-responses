@@ -71,7 +71,9 @@ def test_error_trackers_are_told(caplog):
     # Django's own request, as every receiver expects.
     assert received == [response.wsgi_request]
     # And the traceback is logged.
-    records = [r for r in caplog.records if r.name.startswith("drf_standardized_responses")]
+    records = [
+        r for r in caplog.records if r.name.startswith("drf_standardized_responses")
+    ]
     assert [r.exc_info[0] for r in records] == [ValueError]
 
 
@@ -81,6 +83,8 @@ def test_test_client_raises_as_it_does_for_any_django_view():
         Client().get("/fail/")
 
 
-@pytest.mark.parametrize("exc", [Http404(), Http404(""), Resolver404({"tried": ["secret/"]})])
+@pytest.mark.parametrize(
+    "exc", [Http404(), Http404(""), Resolver404({"tried": ["secret/"]})]
+)
 def test_http404_without_a_message(exc):
     assert standardized_exception_handler(exc, {}).data["message"] == "Not found."

@@ -13,6 +13,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: Lint and types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uvx --python 3.13 --with tox-uv tox run -e lint,typing
+
+  package:
+    name: Package installs from wheel and sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - name: Install each into a clean environment and use it
+        run: scripts/check_package.sh dist
+
   test:
     name: py${{ matrix.python }} / ${{ matrix.django }} / ${{ matrix.drf }}
     runs-on: ubuntu-latest
@@ -59,7 +86,7 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [test]
+    needs: [lint, package, test]
     runs-on: ubuntu-latest
     steps:
       - name: Check that every job succeeded

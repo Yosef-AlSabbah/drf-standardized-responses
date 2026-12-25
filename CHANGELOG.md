@@ -31,6 +31,12 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Tested support for Django 5.2, 6.0 and 6.1, DRF 3.15 to 3.18, and Python 3.13
   to 3.15.
+- Type hints for users of the package (`py.typed`), checked in strict mode.
+
+### Changed
+- Releases go to PyPI by trusted publishing, from one workflow. The upload to
+  GitHub Packages is gone: GitHub has no registry for Python packages.
+- The licence is declared as the SPDX expression `BSD-3-Clause`.
 
 ## [0.1.4] - 2025-06-24
 ### Changed
