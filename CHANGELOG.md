@@ -3,7 +3,7 @@
 All notable changes to this project are listed here. Version numbers follow
 [semantic versioning](https://semver.org/); see `docs/compatibility.md` for what that covers.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-25
 
 Upgrading needs no change to settings or code. The entries under "Fixed" are the
 only changes to existing responses; `docs/upgrading.md` shows each before and after.
