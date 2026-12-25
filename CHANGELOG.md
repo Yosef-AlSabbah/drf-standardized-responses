@@ -1,12 +1,18 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to this project are listed here. Version numbers follow
+[semantic versioning](https://semver.org/); see `docs/compatibility.md` for what that covers.
 
-## [Unreleased]
+## [0.2.0] - Unreleased
+
+Upgrading needs no change to settings or code. The entries under "Fixed" are the
+only changes to existing responses; `docs/upgrading.md` shows each before and after.
 
 ### Removed
 - Support for Python 3.8 and 3.9, Django 3.2 to 4.1, and DRF 3.13 and 3.14. All
-  have reached end of life. `pip` keeps installing 0.1.4 on those versions.
+  have reached end of life. On an older Python, `pip` keeps installing 0.1.4. With
+  an older Django or DRF, pin `drf-standardized-responses<0.2`, or `pip` may
+  upgrade Django for you.
 
 ### Fixed
 - An unexpected exception under `ATOMIC_REQUESTS` now rolls the transaction
@@ -58,6 +64,8 @@ All notable changes to this project will be documented in this file.
 - A system check that finds mistakes in the settings, if the package is in
   `INSTALLED_APPS`.
 - Type hints for users of the package (`py.typed`), checked in strict mode.
+- Documentation in `docs/`, a specification of the format that does not depend on
+  Django, with a JSON Schema, and an example project.
 
 ### Changed
 - The documentation no longer says that DRF's `PAGE_SIZE` changes the page size of

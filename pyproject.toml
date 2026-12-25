@@ -1,7 +1,7 @@
 [project]
 name = "drf-standardized-responses"
 dynamic = ["version"]
-description = "A Django REST Framework utility for standardized API responses, pagination, and exception handling."
+description = "One consistent JSON format for every Django REST Framework response: data, errors and pagination."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "BSD-3-Clause"
@@ -43,6 +43,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/Yosef-AlSabbah/drf-standardized-responses"
 Repository = "https://github.com/Yosef-AlSabbah/drf-standardized-responses"
+Documentation = "https://github.com/Yosef-AlSabbah/drf-standardized-responses/tree/master/docs"
 Issues = "https://github.com/Yosef-AlSabbah/drf-standardized-responses/issues"
 Changelog = "https://github.com/Yosef-AlSabbah/drf-standardized-responses/blob/master/CHANGELOG.md"
 
@@ -66,7 +67,9 @@ lint = [
   "mypy>=1.18; python_version >= '3.11'",
   "ruff>=0.14",
 ]
+docs = ["mkdocs>=1.6,<2"]
 dev = [
+  { include-group = "docs" },
   { include-group = "test" },
   { include-group = "lint" },
   "pre-commit>=4.0",
@@ -85,12 +88,15 @@ path = "src/drf_standardized_responses/__init__.py"
 packages = ["src/drf_standardized_responses"]
 
 [tool.hatch.build.targets.sdist]
+exclude = ["*.sqlite3"]
 include = [
     "src/drf_standardized_responses",
     "tests",
     "benchmarks",
     "docs",
+    "example",
     "scripts",
+    "mkdocs.yml",
     "tox.ini",
     "LICENSE",
     "README.md",
@@ -126,6 +132,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ARG", "D", "E501", "S"]
 "benchmarks/**" = ["D205", "E501"]
+"example/**" = ["ARG", "D104", "PT009"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

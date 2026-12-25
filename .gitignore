@@ -32,3 +32,6 @@ htmlcov/
 .pdm.toml
 .pdm.lock
 
+# Generated
+/site/
+*.sqlite3

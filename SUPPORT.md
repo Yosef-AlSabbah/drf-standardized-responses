@@ -1,6 +1,6 @@
 # Getting help
 
-- **How do I ...?** Read the [README](README.md) first, then
+- **How do I ...?** Read the [documentation](docs/index.md) and try the [example project](example/README.md) first, then
   [open a question](https://github.com/Yosef-AlSabbah/drf-standardized-responses/issues/new?template=question.yml).
 - **Something is broken.**
   [Report a bug](https://github.com/Yosef-AlSabbah/drf-standardized-responses/issues/new?template=bug_report.yml)

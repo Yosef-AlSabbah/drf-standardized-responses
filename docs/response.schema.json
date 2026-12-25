@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Yosef-AlSabbah/drf-standardized-responses/master/docs/response.schema.json",
+  "title": "Standard response, version 1.0",
+  "description": "See specification.md for the meaning of each field.",
+  "type": "object",
+  "required": ["success", "message"],
+  "properties": {
+    "success": { "type": "boolean" },
+    "message": { "type": "string" },
+    "data": true,
+    "meta": {
+      "type": "object",
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1 },
+        "pagination": { "$ref": "#/$defs/pagination" }
+      }
+    },
+    "code": { "$ref": "#/$defs/code" },
+    "errors": { "$ref": "#/$defs/details" },
+    "error_codes": { "$ref": "#/$defs/details" }
+  },
+  "if": { "properties": { "success": { "const": true } } },
+  "then": {
+    "required": ["data"],
+    "properties": { "code": false, "errors": false, "error_codes": false }
+  },
+  "else": {
+    "properties": { "data": { "const": {} } },
+    "dependentRequired": { "error_codes": ["errors", "code"] }
+  },
+  "$defs": {
+    "code": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+    "details": {
+      "description": "Text at the leaves, in arrays and in objects keyed by field.",
+      "anyOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "$ref": "#/$defs/details" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/details" } }
+      ]
+    },
+    "link": { "type": ["string", "null"] },
+    "pagination": {
+      "type": "object",
+      "required": ["next", "previous"],
+      "properties": {
+        "next": { "$ref": "#/$defs/link" },
+        "previous": { "$ref": "#/$defs/link" },
+        "count": { "type": "integer", "minimum": 0 },
+        "current_page": { "type": "integer", "minimum": 1 },
+        "total_pages": { "type": "integer", "minimum": 1 },
+        "page_size": { "type": "integer", "minimum": 1 },
+        "limit": { "type": "integer", "minimum": 1 },
+        "offset": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+site_name: drf-standardized-responses
+site_description: One consistent JSON format for every Django REST Framework response.
+repo_url: https://github.com/Yosef-AlSabbah/drf-standardized-responses
+edit_uri: edit/master/docs/
+strict: true
+theme:
+  name: readthedocs
+validation:
+  anchors: warn
+  links:
+    anchors: warn
+    unrecognized_links: warn
+exclude_docs: |
+  releasing.md
+markdown_extensions:
+  - toc:
+      permalink: true
+nav:
+  - Start here: index.md
+  - Settings: settings.md
+  - Errors: errors.md
+  - Pagination: pagination.md
+  - Request ids: request-ids.md
+  - OpenAPI: openapi.md
+  - Testing your API: testing.md
+  - Performance: performance.md
+  - Upgrading from 0.1: upgrading.md
+  - Compatibility and versions: compatibility.md
+  - Specification: specification.md
+  - Roadmap: roadmap.md
