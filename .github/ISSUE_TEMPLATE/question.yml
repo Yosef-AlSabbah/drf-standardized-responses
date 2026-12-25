@@ -1,0 +1,16 @@
+name: Question
+description: Ask how to do something with this package.
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Say what you want to achieve and what you have tried.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Code and versions
+      description: The view or settings involved, and your Django and DRF versions. Remove any secrets.
