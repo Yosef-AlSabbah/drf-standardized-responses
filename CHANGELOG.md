@@ -31,6 +31,10 @@ only changes to existing responses; `docs/upgrading.md` shows each before and af
 - `Http404` without a message gives "Not found." instead of an empty message.
   One raised with an object that is not text, as Django's URL resolver does,
   gives the same instead of listing URL patterns.
+- A request that Django refuses inside a view, such as one over
+  `DATA_UPLOAD_MAX_MEMORY_SIZE`, gets a 400 and an entry in the `django.security`
+  log, as in any Django view. Until now it was a 500, so any client could raise
+  false alarms about crashes, and the security log had no trace of it.
 - The renderer no longer removes `message` from the dict a view returned.
 - `StandardPagination` describes its own response in OpenAPI schemas. It used to
   describe DRF's.

@@ -59,3 +59,6 @@ LOGGING = {
 
 A client can choose the value of the header. Use the id to search logs, never to decide
 anything. To ignore ids from outside, have your proxy remove or overwrite the header.
+
+A cached response, for example from `cache_page`, keeps the id of the request that filled the cache
+in its body. The header always has the id of the current request.

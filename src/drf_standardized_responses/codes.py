@@ -9,8 +9,9 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import BadRequest, PermissionDenied, SuspiciousOperation
 from django.http import Http404
+from django.http.multipartparser import MultiPartParserError
 from rest_framework.exceptions import APIException, ErrorDetail, ValidationError
 
 #: The code of a response whose ``errors`` say which input was wrong.
@@ -18,6 +19,10 @@ VALIDATION_ERROR = "validation_error"
 
 #: The code of an unexpected exception.
 SERVER_ERROR = "server_error"
+
+#: What Django raises when the request, not the application, is at fault. It answers
+#: these with a 400; DRF does not know them.
+REFUSED_REQUEST = (BadRequest, MultiPartParserError, SuspiciousOperation)
 
 #: The code of an error status that a view returned without naming a code. Where
 #: DRF has an exception for the status, this is the code of that exception.
@@ -68,8 +73,8 @@ def code_for_exception(exc: Exception) -> str:
     Returns:
         The code given to a DRF exception, or its class's ``default_code``, or
         the code of its status if the class names none;
-        ``"validation_error"`` for a ``ValidationError``; ``"server_error"`` for
-        an exception DRF does not know.
+        ``"validation_error"`` for a ``ValidationError``; ``"bad_request"`` for a
+        request that Django refuses; ``"server_error"`` for any other exception.
 
     Example:
         ::
@@ -92,6 +97,8 @@ def code_for_exception(exc: Exception) -> str:
         return STATUS_CODES[404]
     if isinstance(exc, PermissionDenied):
         return STATUS_CODES[403]
+    if isinstance(exc, REFUSED_REQUEST):
+        return STATUS_CODES[400]
     return SERVER_ERROR
 
 
