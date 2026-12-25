@@ -46,8 +46,8 @@ jobs:
 
   dependency-review:
     name: Dependency review
-    # It compares the two sides of a pull request. It fails with "Forbidden" while the
-    # dependency graph is off, under Settings > Advanced Security.
+    # It compares the two sides of a pull request. It needs the dependency
+    # graph, under Settings > Advanced Security.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
