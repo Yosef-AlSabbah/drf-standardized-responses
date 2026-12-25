@@ -5,7 +5,8 @@ from typing import Any
 
 from rest_framework import renderers
 
-from drf_standardized_responses.responses import StandardResponse
+from drf_standardized_responses.conf import ResponseConfig, config_for
+from drf_standardized_responses.responses import Envelope, error_body, success_body
 
 # Statuses that RFC 9110 forbids from carrying content, besides all of 1xx.
 _BODYLESS_STATUSES = frozenset({204, 205, 304})
@@ -17,9 +18,10 @@ class StandardResponseRenderer(renderers.JSONRenderer):
 
     - Data with a status below 400 becomes a success body.
     - Data with a status of 400 or more becomes an error body.
-    - A dict that has both ``success`` and ``message`` is taken for a finished body
-      and is not wrapped again.
+    - A body built by `StandardResponse` is not wrapped again. Neither is a dict that
+      has both ``success`` and ``message``, unless ``STRICT_ENVELOPE_DETECTION`` is on.
     - A status that must not have a body, such as 204, gets none.
+    - A view that opted out gets plain JSON, exactly as from DRF's ``JSONRenderer``.
 
     Example:
         ::
@@ -49,36 +51,46 @@ class StandardResponseRenderer(renderers.JSONRenderer):
         Returns:
             The JSON, or empty bytes for a status that must not have a body.
         """
-        response = (renderer_context or {}).get("response")
-        status_code: int = 200 if response is None else response.status_code
+        context = renderer_context or {}
+        response = context.get("response")
+        config = config_for(context.get("view"), context.get("request"))
 
-        if status_code < 200 or status_code in _BODYLESS_STATUSES:
-            return b""
+        if config.enabled:
+            status_code: int = 200 if response is None else response.status_code
+            if status_code < 200 or status_code in _BODYLESS_STATUSES:
+                return b""
+            if not _is_finished(data, config):
+                data = _wrap(data, status_code, config)
 
-        if isinstance(data, dict) and "success" in data and "message" in data:
-            body = data
-        elif status_code >= 400:
-            body = self._error_body(data, status_code)
-        else:
-            body = StandardResponse.success(data=data).data
-
-        rendered: bytes = super().render(body, accepted_media_type, renderer_context)
+        rendered: bytes = super().render(data, accepted_media_type, renderer_context)
         return rendered
 
-    @staticmethod
-    def _error_body(data: Any, status_code: int) -> Any:
-        message = "An error occurred"
-        errors: Any = None
 
-        if isinstance(data, dict):
-            # Copy, because this dict still belongs to the view.
-            errors = dict(data)
-            message = errors.pop("message", message)
-        elif isinstance(data, (list, tuple)):
-            errors = data
-        elif data:
-            message = str(data)
+def _is_finished(data: Any, config: ResponseConfig) -> bool:
+    if isinstance(data, Envelope):
+        return True
+    success, message = config.keys["success"], config.keys["message"]
+    return (
+        not config.strict_envelope_detection
+        and success is not None
+        and message is not None
+        and isinstance(data, dict)
+        and success in data
+        and message in data
+    )
 
-        return StandardResponse.error(
-            message=message, errors=errors, status_code=status_code
-        ).data
+
+def _wrap(data: Any, status_code: int, config: ResponseConfig) -> Envelope:
+    if status_code < 400:
+        return success_body(config, data)
+    if isinstance(data, dict):
+        # Copy, because this dict still belongs to the view.
+        errors = dict(data)
+        if "message" in errors:
+            return error_body(config, errors.pop("message"), errors)
+        return error_body(config, errors=errors)
+    if isinstance(data, (list, tuple)):
+        return error_body(config, errors=data)
+    if data:
+        return error_body(config, str(data))
+    return error_body(config)

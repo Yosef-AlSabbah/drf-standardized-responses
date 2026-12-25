@@ -3,6 +3,7 @@
 import logging
 from typing import Any
 
+from django.conf import settings
 from django.core.signals import got_request_exception
 from django.http import Http404
 from django.utils.functional import Promise
@@ -10,12 +11,15 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import exception_handler, set_rollback
 
-from drf_standardized_responses.responses import StandardResponse
+from drf_standardized_responses.conf import ResponseConfig, config_for
+from drf_standardized_responses.responses import error_body
 
 logger = logging.getLogger(__name__)
 
 
-def standardized_exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
+def standardized_exception_handler(
+    exc: Exception, context: dict[str, Any]
+) -> Response | None:
     """
     Handle an exception raised by a view.
 
@@ -26,7 +30,9 @@ def standardized_exception_handler(exc: Exception, context: dict[str, Any]) -> R
     cause. Because the exception stops here, this handler does what Django would
     have done with it: it logs the traceback, rolls back the ``ATOMIC_REQUESTS``
     transaction and sends ``got_request_exception``, the signal error trackers
-    listen to.
+    listen to. The ``UNHANDLED_EXCEPTIONS`` setting can let Django have it instead.
+
+    A view that opted out of the standard format gets DRF's own behaviour.
 
     Args:
         exc: The exception.
@@ -34,7 +40,7 @@ def standardized_exception_handler(exc: Exception, context: dict[str, Any]) -> R
             ``request``.
 
     Returns:
-        The error response.
+        The error response, or ``None`` to have DRF raise the exception again.
 
     Example:
         ::
@@ -46,33 +52,40 @@ def standardized_exception_handler(exc: Exception, context: dict[str, Any]) -> R
                 ),
             }
     """
+    config = config_for(context.get("view"), context.get("request"))
     response = exception_handler(exc, context)
 
+    if not config.enabled:
+        return response
+
     if response is None:
+        if config.unhandled_exceptions == "raise" or (
+            config.unhandled_exceptions == "raise_in_debug" and settings.DEBUG
+        ):
+            return None
         _report_unhandled(exc, context)
-        return StandardResponse.error(message="Internal server error", status_code=500)
+        return Response(error_body(config, config.message("server_error")), status=500)
 
     errors = None
     detail = getattr(exc, "detail", None)
+    message: str | Promise
 
     if isinstance(exc, Http404):
-        message = _http404_message(exc)
+        message = _http404_message(exc, config)
     elif isinstance(detail, (list, dict)):
-        message = (
-            "Validation failed" if response.status_code == 400 else "Request failed"
+        message = config.message(
+            "validation_error" if response.status_code == 400 else "request_failed"
         )
         errors = detail
     else:
-        message = str(detail) if detail else "Request failed"
+        message = str(detail) if detail else config.message("request_failed")
 
     # Replace the body only, so that the headers DRF set are not lost.
-    response.data = StandardResponse.error(
-        message=message, errors=errors, status_code=response.status_code
-    ).data
+    response.data = error_body(config, message, errors)
     return response
 
 
-def _http404_message(exc: Http404) -> str:
+def _http404_message(exc: Http404, config: ResponseConfig) -> str:
     """
     Return the text given to ``Http404``, or DRF's "Not found." if there is none.
 
@@ -80,7 +93,7 @@ def _http404_message(exc: Http404) -> str:
     lists URL patterns, which is not something to send to a client.
     """
     detail = exc.args[0] if exc.args else None
-    if detail and isinstance(detail, (str, Promise)):
+    if config.expose_http404_message and detail and isinstance(detail, (str, Promise)):
         return str(detail)
     return str(NotFound.default_detail)
 

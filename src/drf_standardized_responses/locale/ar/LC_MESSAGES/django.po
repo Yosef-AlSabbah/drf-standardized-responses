@@ -1,0 +1,25 @@
+# Arabic translation of drf-standardized-responses.
+# This file is distributed under the same licence as the package.
+msgid ""
+msgstr ""
+"Project-Id-Version: drf-standardized-responses\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+msgid "Operation successful"
+msgstr "تمت العملية بنجاح"
+
+msgid "An error occurred"
+msgstr "حدث خطأ"
+
+msgid "Validation failed"
+msgstr "فشل التحقق من صحة البيانات"
+
+msgid "Request failed"
+msgstr "فشل تنفيذ الطلب"
+
+msgid "Internal server error"
+msgstr "خطأ داخلي في الخادم"
