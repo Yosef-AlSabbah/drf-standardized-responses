@@ -1,6 +1,9 @@
 """Turn exceptions into error responses in the standard format."""
 
+import asyncio
 import logging
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from typing import Any
 
 from django.conf import settings
@@ -108,6 +111,33 @@ def _report_unhandled(exc: Exception, context: dict[str, Any]) -> None:
     set_rollback()
     # Receivers expect Django's request, not the DRF wrapper around it.
     request = context.get("request")
-    got_request_exception.send(
-        sender=None, request=getattr(request, "_request", request)
-    )
+    request = getattr(request, "_request", request)
+
+    if _in_event_loop():
+        # An asynchronous receiver cannot be called from a thread that runs an event
+        # loop. Django sends the signal from another thread in this case too.
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            executor.submit(
+                copy_context().run, _send_from_thread, exc, request
+            ).result()
+    else:
+        got_request_exception.send(sender=None, request=request)
+
+
+def _in_event_loop() -> bool:
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return False
+    return True
+
+
+def _send_from_thread(exc: Exception, request: Any) -> None:
+    traceback = exc.__traceback__
+    try:
+        # Receivers read the exception from sys.exc_info(), which is per thread.
+        raise exc
+    except Exception:
+        # Raising added this function to the traceback.
+        exc.__traceback__ = traceback
+        got_request_exception.send(sender=None, request=request)
